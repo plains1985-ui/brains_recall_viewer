@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>BRAINS リコールテスト ビューア（生徒×科目別）</title>
+<style>
+  :root {
+    --primary: #4f46e5;
+    --primary-dark: #3730a3;
+    --primary-light: #eef2ff;
+    --primary-border: #c7d2fe;
+    --navy: #1e1b4b;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #cbd5e1;
+    --ok: #059669;
+    --ok-bg: #ecfdf5;
+    --ok-bd: #6ee7b7;
+    --ng: #dc2626;
+    --ng-bg: #fef2f2;
+    --ng-bd: #fca5a5;
+  }
+
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; padding: 0; background: var(--bg); color: var(--text); padding-bottom: 60px; }
+  .hidden { display: none !important; }
+
+  header {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--primary) 100%);
+    color: #fff;
+    padding: 12px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    box-shadow: 0 3px 12px rgba(30, 27, 75, 0.22);
+  }
+  .header-inner {
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .brand-sub { font-size: 0.7rem; color: #c7d2fe; font-weight: 700; display: block; }
+  .brand-title { font-size: 1.05rem; font-weight: 900; letter-spacing: 0.01em; }
+  .nav-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .nav-pill {
+    background: rgba(255,255,255,0.16);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: #fff;
+    padding: 6px 11px;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .nav-pill.active { background: #fff; color: var(--navy); border-color: #fff; }
+
+  main { max-width: 960px; margin: 14px auto; padding: 0 12px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .card-title {
+    font-size: 0.96rem;
+    font-weight: 900;
+    color: var(--navy);
+    margin: 0 0 10px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 11px 16px;
+    font-size: 0.9rem;
+    font-weight: 900;
+    cursor: pointer;
+    transition: 0.12s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-navy { background: var(--navy); color: #fff; }
+  .btn-success { background: var(--ok); color: #fff; }
+  .btn-danger { background: var(--ng); color: #fff; }
+  .btn-outline { background: #fff; border: 1.5px solid var(--border); color: var(--text); }
+  .btn-outline:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+  .btn-sm { padding: 6px 11px; font-size: 0.78rem; border-radius: 8px; }
+
+  textarea.code-input {
+    width: 100%;
+    height: 110px;
+    font-family: monospace;
+    font-size: 0.78rem;
+    padding: 10px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    background: #f8fafc;
+    resize: vertical;
+  }
+  textarea.code-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    background: #fff;
+  }
+
+  /* 生徒タブ＆科目チップ */
+  .student-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .student-card {
+    border: 2px solid var(--border);
+    background: #f8fafc;
+    border-radius: 12px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: 0.12s;
+    position: relative;
+  }
+  .student-card:hover { border-color: var(--primary); background: var(--primary-light); }
+  .student-card.active {
+    border-color: var(--primary);
+    background: var(--primary-light);
+    box-shadow: 0 3px 10px rgba(79,70,229,0.14);
+  }
+  .st-id-badge {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 900;
+    background: var(--navy);
+    color: #fff;
+    padding: 1px 7px;
+    border-radius: 999px;
+    margin-right: 4px;
+  }
+  .st-name { font-size: 0.96rem; font-weight: 900; color: var(--navy); }
+  .st-meta { font-size: 0.74rem; color: var(--muted); font-weight: 700; margin-top: 4px; }
+  .st-del {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    font-size: 0.85rem;
+    cursor: pointer;
+    padding: 2px 5px;
+    border-radius: 4px;
+  }
+  .st-del:hover { color: var(--ng); background: var(--ng-bg); }
+
+  .chip-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .chip {
+    border: 1.5px solid var(--border);
+    background: #f8fafc;
+    color: var(--muted);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  /* クイズ・カード画面 */
+  .progress-track { width: 100%; height: 7px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-bottom: 12px; }
+  .progress-fill { height: 100%; background: var(--primary); transition: width 0.2s; }
+
+  .badge {
+    font-size: 0.72rem;
+    font-weight: 900;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--primary-light);
+    color: var(--primary);
+    border: 1px solid var(--primary-border);
+  }
+  .badge-date { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+
+  .flash-panel {
+    background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+    border: 2px solid var(--primary-border);
+    border-radius: 14px;
+    padding: 22px 18px;
+    margin-bottom: 14px;
+  }
+  .flash-title { font-size: 0.8rem; font-weight: 900; color: var(--primary); margin-bottom: 8px; }
+  .flash-q {
+    font-size: 1.18rem;
+    font-weight: 900;
+    color: var(--navy);
+    line-height: 1.65;
+    white-space: pre-wrap;
+  }
+  .flash-a-box {
+    margin-top: 14px;
+    background: #fff;
+    border: 2px solid var(--ok-bd);
+    border-radius: 12px;
+    padding: 16px;
+    font-size: 1.02rem;
+    font-weight: 800;
+    color: #065f46;
+    line-height: 1.65;
+    white-space: pre-wrap;
+  }
+  .judge-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  /* 結果画面 */
+  .result-hero {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--primary) 100%);
+    color: #fff;
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .result-score-big { font-size: 1.9rem; font-weight: 900; }
+
+  .recall-item {
+    border: 1.5px solid var(--border);
+    border-radius: 11px;
+    padding: 11px 13px;
+    margin-bottom: 8px;
+    background: #fff;
+  }
+  .recall-item.is-ok { border-left: 5px solid var(--ok); }
+  .recall-item.is-ng { border-left: 5px solid var(--ng); background: #fffafa; }
+  .st-pill {
+    font-size: 0.7rem;
+    font-weight: 900;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .st-ok { background: var(--ok-bg); color: var(--ok); }
+  .st-ng { background: var(--ng-bg); color: var(--ng); }
+  .st-none { background: #e2e8f0; color: #475569; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <span class="brand-sub">体験生・次回授業用｜貼るだけ即テスト</span>
+      <div class="brand-title">BRAINS リコールテスト ビューア</div>
+    </div>
+    <div class="nav-pills">
+      <button type="button" class="nav-pill active" id="nav-home" onclick="showView('home')">生徒・科目選択</button>
+      <button type="button" class="nav-pill" id="nav-import" onclick="showView('import')">＋ コード取込</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ==================== 取込ビュー ==================== -->
+  <section id="view-import" class="hidden">
+    <div class="card">
+      <div class="card-title">
+        <span>BRAINS_PUSH:{...} コードを貼り付けて取り込み</span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="showView('home')">← 戻る</button>
+      </div>
+      <p style="font-size:0.8rem; color:var(--muted); margin:0 0 8px 0; line-height:1.5;">
+        同じ生徒の別科目（例：英語と数学）や複数行の <code>BRAINS_PUSH:{...}</code> をまとめて貼り付けられます。同じ名前なら自動で同じ生徒番号（#01 など）に統合され、科目ごとに分けて管理されます。
+      </p>
+      <textarea id="push-input" class="code-input" placeholder='BRAINS_PUSH:{"v":1,"grade":"中2","name":"熊谷歩","recalls":[{"date":"12/22","subj":"英語","title":"...","q":"...","a":"..."}]}'></textarea>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+        <button type="button" class="btn btn-primary" onclick="importPushCode()">取り込んでテスト一覧に追加</button>
+        <button type="button" class="btn btn-outline" onclick="document.getElementById('push-input').value=''">クリア</button>
+      </div>
+      <div id="import-msg" style="margin-top:8px; font-size:0.82rem; font-weight:800; color:var(--ok);"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">データバックアップ（JSON）</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-navy btn-sm" onclick="exportJSON()">全データをJSON保存</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('json-file-inp').click()">JSONから復元</button>
+        <input type="file" id="json-file-inp" accept=".json" class="hidden" onchange="importJSON(event)">
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== ホーム（生徒番号×科目選択） ==================== -->
+  <section id="view-home">
+    <div class="card">
+      <div class="card-title">
+        <span>① 生徒を選択（名前ごとに生徒番号で自動管理）</span>
+        <button type="button" class="btn btn-primary btn-sm" onclick="showView('import')">＋ BRAINS_PUSH を貼る</button>
+      </div>
+      <div id="student-grid" class="student-grid"></div>
+      <div id="no-student-msg" class="hidden" style="padding:20px; text-align:center; color:var(--muted); font-size:0.88rem; font-weight:700;">
+        まだ生徒データがありません。右上の「＋ BRAINS_PUSH を貼る」からコードを取り込んでください。
+      </div>
+    </div>
+
+    <div class="card hidden" id="subject-panel">
+      <div class="card-title">
+        <span id="selected-student-heading">② 科目を選択してテスト開始</span>
+        <span style="font-size:0.76rem; color:var(--muted);" id="selected-student-count"></span>
+      </div>
+      <div class="chip-row" id="subject-chips"></div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+        <button type="button" class="btn btn-primary" style="flex:2; min-width:190px;" onclick="startRecallTest('all')">この科目の全問テストを開始 →</button>
+        <button type="button" class="btn btn-danger" style="flex:1; min-width:160px;" onclick="startRecallTest('wrong')">要復習のみ (<span id="wrong-count-btn">0</span>)</button>
+      </div>
+
+      <div style="font-size:0.8rem; font-weight:900; color:var(--muted); margin-bottom:6px;">収録されているリコール問題一覧</div>
+      <div id="recall-list-preview"></div>
+    </div>
+  </section>
+
+  <!-- ==================== テスト実行（1枚ずつカード式） ==================== -->
+  <section id="view-quiz" class="hidden">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <span class="st-id-badge" id="q-student-badge"></span>
+          <span class="badge" id="q-subj-badge"></span>
+          <span class="badge badge-date" id="q-date-badge"></span>
+          <span style="font-size:0.84rem; font-weight:900; color:var(--muted);" id="q-progress-text">1 / 5</span>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="showView('home')">中断して戻る</button>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="q-progress-fill" style="width:0%;"></div></div>
+
+      <div class="flash-panel">
+        <div class="flash-title" id="q-title"></div>
+        <div class="flash-q" id="q-text"></div>
+        <div id="q-answer-box" class="flash-a-box hidden"></div>
+      </div>
+
+      <button type="button" class="btn btn-navy" style="width:100%;" id="btn-show-answer" onclick="revealAnswer()">答えを表示する</button>
+
+      <div id="judge-area" class="hidden">
+        <div style="text-align:center; font-size:0.82rem; font-weight:800; color:var(--muted); margin-top:4px;">自己判定して次へ進みます</div>
+        <div class="judge-row">
+          <button type="button" class="btn btn-success" onclick="recordJudge(true)">⭕ できた！</button>
+          <button type="button" class="btn btn-danger" onclick="recordJudge(false)">❌ できなかった（要復習）</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 結果画面 ==================== -->
+  <section id="view-result" class="hidden">
+    <div class="result-hero">
+      <div>
+        <div style="font-size:0.76rem; color:#c7d2fe; font-weight:800;" id="res-meta">テスト結果</div>
+        <div class="result-score-big" id="res-score">0 / 0</div>
+        <div style="font-size:0.84rem; color:#e0e7ff; font-weight:700;" id="res-sub"></div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-outline btn-sm" style="background:#fff; color:var(--navy);" id="btn-retry-wrong" onclick="retrySessionWrong()">できなかった問題だけ再テスト</button>
+        <button type="button" class="btn btn-navy btn-sm" onclick="showView('home')">科目選択に戻る</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">問題と解答の確認</div>
+      <div id="res-list"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const STORAGE_KEY = "brains_recall_viewer_v1";
+
+// store.students: [{ code: "01", name: "熊谷歩", grade: "中2", recalls: [{ id, date, subj, title, q, a, attempts, ok, lastWrong }] }]
+let store = { nextCode: 1, students: [] };
+let selectedStudentCode = null;
+let selectedSubj = "すべて";
+
+let quiz = { items: [], idx: 0, results: [] };
+let lastResults = [];
+
+function loadStore() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && Array.isArray(p.students)) store = p;
+    }
+  } catch (e) {}
+}
+
+function saveStore() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
+}
+
+function normalizeName(s) {
+  return String(s || "").replace(/[\s　]+/g, "").trim();
+}
+
+function padCode(n) {
+  return String(n).padStart(2, "0");
+}
+
+function showView(v) {
+  ["home", "import", "quiz", "result"].forEach(id => {
+    document.getElementById(`view-${id}`).classList.toggle("hidden", id !== v);
+  });
+  document.getElementById("nav-home").classList.toggle("active", v === "home" || v === "quiz" || v === "result");
+  document.getElementById("nav-import").classList.toggle("active", v === "import");
+  if (v === "home") renderHome();
+}
+
+function importPushCode() {
+  const raw = document.getElementById("push-input").value.trim();
+  const msgEl = document.getElementById("import-msg");
+  msgEl.textContent = "";
+  if (!raw) { alert("BRAINS_PUSH:{...} のコードを貼り付けてください。"); return; }
+
+  const chunks = raw.split("BRAINS_PUSH:").slice(1);
+  if (chunks.length === 0) {
+    alert("「BRAINS_PUSH:」で始まるコードが見つかりませんでした。");
+    return;
+  }
+
+  let addedCount = 0;
+  let updatedStudents = [];
+
+  chunks.forEach(chunk => {
+    const line = chunk.trim();
+    const endBrace = line.lastIndexOf("}");
+    if (endBrace === -1) return;
+    const jsonStr = line.slice(0, endBrace + 1);
+    try {
+      const data = JSON.parse(jsonStr);
+      const name = (data.name || "名前なし").trim();
+      const grade = (data.grade || "").trim();
+      const norm = normalizeName(name);
+
+      let st = store.students.find(s => normalizeName(s.name) === norm);
+      if (!st) {
+        st = {
+          code: padCode(store.nextCode++),
+          name,
+          grade,
+          recalls: []
+        };
+        store.students.push(st);
+      } else if (grade && !st.grade) {
+        st.grade = grade;
+      }
+
+      if (Array.isArray(data.recalls)) {
+        data.recalls.forEach(r => {
+          const qText = (r.q || "").trim();
+          if (!qText) return;
+          const dup = st.recalls.find(ex => ex.q === qText && ex.subj === (r.subj || "その他"));
+          if (!dup) {
+            st.recalls.push({
+              id: "r_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+              date: r.date || "",
+              subj: r.subj || "その他",
+              title: r.title || "確認問題",
+              q: qText,
+              a: (r.a || "").trim(),
+              attempts: 0,
+              ok: 0,
+              lastWrong: false
+            });
+            addedCount++;
+          }
+        });
+      }
+      selectedStudentCode = st.code;
+      updatedStudents.push(`#${st.code} ${st.name}`);
+    } catch (e) {}
+  });
+
+  if (updatedStudents.length === 0) {
+    alert("JSONの解析に失敗しました。コピー漏れがないか確認してください。");
+    return;
+  }
+
+  selectedSubj = "すべて";
+  saveStore();
+  document.getElementById("push-input").value = "";
+  msgEl.textContent = `${addedCount} 問を取り込みました！（対象：${[...new Set(updatedStudents)].join("、")}）`;
+  setTimeout(() => showView("home"), 600);
+}
+
+function deleteStudent(code, ev) {
+  ev.stopPropagation();
+  const st = store.students.find(s => s.code === code);
+  if (!st || !confirm(`#${st.code} ${st.name} さんのデータを削除しますか？`)) return;
+  store.students = store.students.filter(s => s.code !== code);
+  if (selectedStudentCode === code) selectedStudentCode = store.students[0]?.code || null;
+  saveStore();
+  renderHome();
+}
+
+function selectStudent(code) {
+  selectedStudentCode = code;
+  selectedSubj = "すべて";
+  renderHome();
+}
+
+function getSelectedStudent() {
+  return store.students.find(s => s.code === selectedStudentCode) || null;
+}
+
+function renderHome() {
+  const grid = document.getElementById("student-grid");
+  const noMsg = document.getElementById("no-student-msg");
+  const subjPanel = document.getElementById("subject-panel");
+
+  if (store.students.length === 0) {
+    grid.innerHTML = "";
+    noMsg.classList.remove("hidden");
+    subjPanel.classList.add("hidden");
+    return;
+  }
+  noMsg.classList.add("hidden");
+
+  if (!selectedStudentCode || !store.students.some(s => s.code === selectedStudentCode)) {
+    selectedStudentCode = store.students[0].code;
+  }
+
+  grid.innerHTML = store.students.map(s => {
+    const subjs = [...new Set(s.recalls.map(r => r.subj))];
+    const wrongs = s.recalls.filter(r => r.lastWrong).length;
+    return `
+      <div class="student-card ${s.code === selectedStudentCode ? 'active' : ''}" onclick="selectStudent('${s.code}')">
+        <button type="button" class="st-del" onclick="deleteStudent('${s.code}', event)" title="削除">✕</button>
+        <div><span class="st-id-badge">#${s.code}</span><span class="st-name">${escapeHtml(s.name)}</span></div>
+        <div class="st-meta">${escapeHtml(s.grade || '')}｜${subjs.length ? subjs.join("・") : "科目なし"}｜計${s.recalls.length}問${wrongs ? `（要復習${wrongs}）` : ''}</div>
+      </div>
+    `;
+  }).join("");
+
+  const st = getSelectedStudent();
+  subjPanel.classList.remove("hidden");
+  document.getElementById("selected-student-heading").textContent = `② #${st.code} ${st.name} さんの科目を選択`;
+
+  const subjects = ["すべて", ...new Set(st.recalls.map(r => r.subj))];
+  if (!subjects.includes(selectedSubj)) selectedSubj = "すべて";
+
+  document.getElementById("subject-chips").innerHTML = subjects.map(sub => {
+    const cnt = sub === "すべて" ? st.recalls.length : st.recalls.filter(r => r.subj === sub).length;
+    return `<button type="button" class="chip ${selectedSubj === sub ? 'active' : ''}" onclick="selectedSubj='${sub}';renderHome()">${escapeHtml(sub)} (${cnt})</button>`;
+  }).join("");
+
+  const filtered = selectedSubj === "すべて" ? st.recalls : st.recalls.filter(r => r.subj === selectedSubj);
+  const wrongCnt = filtered.filter(r => r.lastWrong).length;
+  document.getElementById("selected-student-count").textContent = `表示中：${filtered.length}問`;
+  document.getElementById("wrong-count-btn").textContent = wrongCnt;
+
+  document.getElementById("recall-list-preview").innerHTML = filtered.map((r, i) => {
+    const pill = r.attempts === 0
+      ? `<span class="st-pill st-none">未実施</span>`
+      : (r.lastWrong ? `<span class="st-pill st-ng">要復習</span>` : `<span class="st-pill st-ok">できた</span>`);
+    return `
+      <div class="recall-item ${r.attempts > 0 ? (r.lastWrong ? 'is-ng' : 'is-ok') : ''}">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+          <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
+            <span class="badge">${escapeHtml(r.subj)}</span>
+            ${r.date ? `<span class="badge badge-date">${escapeHtml(r.date)}</span>` : ''}
+            <strong style="font-size:0.88rem;">${escapeHtml(r.title)}</strong>
+          </div>
+          ${pill}
+        </div>
+        <div style="font-size:0.84rem; color:var(--text); margin-top:4px; white-space:pre-wrap;">${escapeHtml(r.q)}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+function startRecallTest(mode) {
+  const st = getSelectedStudent();
+  if (!st) return;
+  let pool = selectedSubj === "すべて" ? st.recalls : st.recalls.filter(r => r.subj === selectedSubj);
+  if (mode === "wrong") {
+    pool = pool.filter(r => r.lastWrong);
+    if (!pool.length) { alert("この科目に要復習の問題はありません。"); return; }
+  }
+  if (!pool.length) { alert("テスト対象の問題がありません。"); return; }
+
+  quiz.items = [...pool];
+  quiz.idx = 0;
+  quiz.results = [];
+  showView("quiz");
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const st = getSelectedStudent();
+  const r = quiz.items[quiz.idx];
+  document.getElementById("q-student-badge").textContent = `#${st.code} ${st.name}`;
+  document.getElementById("q-subj-badge").textContent = r.subj;
+  document.getElementById("q-date-badge").textContent = r.date || "日付なし";
+  document.getElementById("q-progress-text").textContent = `${quiz.idx + 1} / ${quiz.items.length}`;
+  document.getElementById("q-progress-fill").style.width = `${(quiz.idx / quiz.items.length) * 100}%`;
+  document.getElementById("q-title").textContent = r.title;
+  document.getElementById("q-text").textContent = r.q;
+
+  const ansBox = document.getElementById("q-answer-box");
+  ansBox.textContent = r.a;
+  ansBox.classList.add("hidden");
+  document.getElementById("btn-show-answer").classList.remove("hidden");
+  document.getElementById("judge-area").classList.add("hidden");
+}
+
+function revealAnswer() {
+  document.getElementById("q-answer-box").classList.remove("hidden");
+  document.getElementById("btn-show-answer").classList.add("hidden");
+  document.getElementById("judge-area").classList.remove("hidden");
+}
+
+function recordJudge(isOk) {
+  const r = quiz.items[quiz.idx];
+  r.attempts = (r.attempts || 0) + 1;
+  if (isOk) r.ok = (r.ok || 0) + 1;
+  r.lastWrong = !isOk;
+  quiz.results.push({ r, isOk });
+  saveStore();
+
+  if (quiz.idx + 1 < quiz.items.length) {
+    quiz.idx++;
+    renderQuestion();
+  } else {
+    lastResults = [...quiz.results];
+    showView("result");
+    renderResult();
+  }
+}
+
+function renderResult() {
+  const st = getSelectedStudent();
+  const total = lastResults.length;
+  const okCnt = lastResults.filter(x => x.isOk).length;
+  const ngCnt = total - okCnt;
+  const pct = total ? Math.round((okCnt / total) * 100) : 0;
+
+  document.getElementById("res-meta").textContent = `#${st.code} ${st.name}｜${selectedSubj} リコール結果`;
+  document.getElementById("res-score").textContent = `${okCnt} / ${total} 問 できた！（${pct}%）`;
+  document.getElementById("res-sub").textContent = ngCnt === 0 ? "全問クリアです！" : `できなかった ${ngCnt} 問は自動で「要復習」に記録しました。`;
+  document.getElementById("btn-retry-wrong").classList.toggle("hidden", ngCnt === 0);
+
+  document.getElementById("res-list").innerHTML = lastResults.map(x => `
+    <div class="recall-item ${x.isOk ? 'is-ok' : 'is-ng'}">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+        <strong style="color:${x.isOk ? 'var(--ok)' : 'var(--ng)'};">${x.isOk ? '⭕ できた' : '❌ 要復習'}｜${escapeHtml(x.r.title)}</strong>
+        <span class="badge">${escapeHtml(x.r.subj)}</span>
+      </div>
+      <div style="font-size:0.86rem; font-weight:700; white-space:pre-wrap; margin-bottom:4px;">Q. ${escapeHtml(x.r.q)}</div>
+      <div style="font-size:0.86rem; color:#065f46; background:#ecfdf5; padding:8px 10px; border-radius:8px; white-space:pre-wrap;">A. ${escapeHtml(x.r.a)}</div>
+    </div>
+  `).join("");
+}
+
+function retrySessionWrong() {
+  const wrongs = lastResults.filter(x => !x.isOk).map(x => x.r);
+  if (!wrongs.length) return;
+  quiz.items = wrongs;
+  quiz.idx = 0;
+  quiz.results = [];
+  showView("quiz");
+  renderQuestion();
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(store, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `BRAINS_リコールビューア_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+function importJSON(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    try {
+      const p = JSON.parse(ev.target.result);
+      if (p && Array.isArray(p.students)) {
+        store = p;
+        saveStore();
+        selectedStudentCode = store.students[0]?.code || null;
+        alert("バックアップデータを復元しました。");
+        showView("home");
+      }
+    } catch (err) {
+      alert("読み込みエラー：" + err.message);
+    }
+  };
+  r.readAsText(f);
+}
+
+function escapeHtml(s) {
+  return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+window.onload = () => {
+  loadStore();
+  renderHome();
+};
+</script>
+</body>
+</html>
