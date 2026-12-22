@@ -384,6 +384,8 @@
         <div style="font-size:0.84rem; color:#e0e7ff; font-weight:700;" id="res-sub"></div>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-success btn-sm" onclick="copyResultText()">📋 結果をコピー</button>
+        <button type="button" class="btn btn-outline btn-sm" style="background:#fef3c7; color:#92400e; border-color:#f59e0b;" onclick="copyResultPushCode()">🔗 連携コードをコピー</button>
         <button type="button" class="btn btn-outline btn-sm" style="background:#fff; color:var(--navy);" id="btn-retry-wrong" onclick="retrySessionWrong()">できなかった問題だけ再テスト</button>
         <button type="button" class="btn btn-navy btn-sm" onclick="showView('home')">科目選択に戻る</button>
       </div>
@@ -681,6 +683,60 @@ function renderResult() {
       <div style="font-size:0.86rem; color:#065f46; background:#ecfdf5; padding:8px 10px; border-radius:8px; white-space:pre-wrap;">A. ${escapeHtml(x.r.a)}</div>
     </div>
   `).join("");
+}
+
+
+function copyResultText() {
+  const st = getSelectedStudent();
+  if (!st || !lastResults.length) return;
+  const total = lastResults.length;
+  const okItems = lastResults.filter(x => x.isOk);
+  const ngItems = lastResults.filter(x => !x.isOk);
+  const pct = Math.round((okItems.length / total) * 100);
+  const lines = [
+    `【リコールテスト結果】#${st.code} ${st.name}（${selectedSubj}）`,
+    `結果：${okItems.length} / ${total} 問クリア（${pct}%）`,
+    ``
+  ];
+  if (okItems.length) {
+    lines.push(`▼ できた項目`);
+    okItems.forEach(x => lines.push(`・⭕ ${x.r.title}`));
+  }
+  if (ngItems.length) {
+    lines.push(``);
+    lines.push(`▼ 要復習（できなかった項目）`);
+    ngItems.forEach(x => lines.push(`・❌ ${x.r.title}`));
+  }
+  const text = lines.join("\n");
+  navigator.clipboard.writeText(text).then(() => {
+    alert("テスト結果テキストをコピーしました！LINE等にそのまま貼り付けられます。");
+  }).catch(() => {
+    prompt("以下をコピーしてください：", text);
+  });
+}
+
+function copyResultPushCode() {
+  const st = getSelectedStudent();
+  if (!st || !lastResults.length) return;
+  const payload = {
+    v: 1,
+    grade: st.grade || "",
+    name: st.name,
+    recalls: lastResults.map(x => ({
+      date: x.r.date || "",
+      subj: x.r.subj || "英語",
+      title: x.r.title || "確認問題",
+      q: x.r.q,
+      a: x.r.a,
+      status: x.isOk ? "ok" : "ng"
+    }))
+  };
+  const code = "BRAINS_PUSH:" + JSON.stringify(payload);
+  navigator.clipboard.writeText(code).then(() => {
+    alert("連携コード（BRAINS_PUSH）をコピーしました！line_v4_9等に貼り付けられます。");
+  }).catch(() => {
+    prompt("以下をコピーしてください：", code);
+  });
 }
 
 function retrySessionWrong() {
